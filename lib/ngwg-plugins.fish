@@ -67,6 +67,7 @@ function fetch_plugin
             set -l src (string replace 'file://' '' -- $url)
             test -d "$src"; or fail "local plugin '$name' not found: $src"
             cp -r "$src" "$tmp"
+            or fail "could not copy local plugin $url"
         case 'https://*' 'http://*'
             if string match -q '*.tar.gz' $url; or string match -q '*.tgz' $url; or string match -q '*/archive/*' $url
                 mkdir -p $tmp
@@ -85,6 +86,7 @@ function fetch_plugin
             # local path (relative to CWD)
             test -d "$url"; or fail "local plugin '$name' not found: $url"
             cp -r "$url" "$tmp"
+            or fail "could not copy local plugin $url"
         case '*'
             # 'user/repo' shorthand → GitHub
             git clone --depth 1 "https://github.com/$url" "$tmp" 2>/dev/null
@@ -93,8 +95,23 @@ function fetch_plugin
 
     precompile "$tmp"
     mkdir -p (dirname $dest)
-    rm -rf "$dest"
-    mv "$tmp" "$dest"
+    set -l backup
+    if test -e "$dest"
+        set backup (mktemp -d)
+        mv "$dest" "$backup/original"
+        or begin
+            rm -rf "$backup"
+            fail "could not stage existing plugin '$name' for replacement"
+        end
+    end
+    if not mv "$tmp" "$dest"
+        if test -n "$backup"; and test -e "$backup/original"
+            mv "$backup/original" "$dest" >/dev/null 2>&1
+        end
+        test -n "$backup"; and rm -rf "$backup"
+        fail "could not install plugin '$name'"
+    end
+    test -n "$backup"; and rm -rf "$backup"
     rm -rf (dirname $tmp)
     echo "installed plugin '$name' → $dest"
 end
