@@ -38,14 +38,14 @@ funcsave ngwg
 | `ngwg dev [--port N] [--speed KBPS]` | 构建后启动回环开发服务和 live-reload |
 | `ngwg add` | TTY 交互表单：标题、日期、标签、分类；非终端输入须改用参数模式 |
 | `ngwg add -L "标题" [-T 标签...] [-C 分类...] [-D YYYY-MM-DD]` | 直接创建文章；参数模式须提供标题，日期默认本地当天 |
-| `ngwg plugin install <name> <url>` | 将插件安装到插件店；不自动修改站点配置 |
+| `ngwg plugin install <name> <url>` | 将插件安装到插件存储目录；不自动修改站点配置 |
 | `ngwg plugin install-all` | 安装声明读取器发现的必需插件及缺失的默认 files/feature |
-| `ngwg plugin list` | 列出插件店中的副本 |
-| `ngwg plugin remove <name>` | 删除插件店副本；不移除配置声明 |
-| `ngwg plugin path` | 输出插件店路径 |
+| `ngwg plugin list` | 列出插件存储目录中的副本 |
+| `ngwg plugin remove <name>` | 删除插件存储副本；不移除配置声明 |
+| `ngwg plugin path` | 输出插件存储目录路径 |
 | `ngwg update` | 更新已有受管 Core/主题副本及插件；缺失的默认插件可被安装 |
 | `ngwg update core` | 更新或安装项目 .ngwg/core；新 Core 下次命令生效 |
-| `ngwg update theme [name...]` | 无名字时更新已有主题店副本；显式名字可安装缺失副本 |
+| `ngwg update theme [name...]` | 无名字时更新已有主题存储副本；显式名字可安装缺失副本 |
 | `ngwg update plugin [name...]` | 按声明重新抓取插件；无名字时处理声明读取器的更新集合 |
 | `ngwg clean` | 删除项目根下固定的 public/ 和 .ngwg/ |
 | `ngwg help` / `ngwg version` | 查看帮助或 CLI 版本 |
@@ -75,12 +75,12 @@ add 写入 `<source_dir>/_posts/<date>-<slug>.md`，不覆盖已有文件；请�
 `Ngwg.core-repo-url` 声明，插件由 `plugins.<key>` 声明。默认组件来源只在 CLI 注入，
 Core 本身不内置官方插件或主题。
 
-`update` 管理项目店副本，不会更新 `NGWG_CORE`、本地路径主题等外部检出。插件店可由
+`update` 管理项目中的受管副本，不会更新 `NGWG_CORE`、本地路径主题等外部检出。插件存储目录可由
 `NGWG_PLUGIN_DIR` 改址；本地路径插件在构建时直接加载，插件管理命令仍是在操作店
 副本。更新/安装不会自动把插件声明写回 ngwg.yaml。
 
 `clean` 当前固定删除 `<root>/public` 和 `<root>/.ngwg`，**不读取自定义 public_dir**，
-也不清理外部插件店或本地检出。自定义产出目录需要自行清理。
+也不清理外部插件存储目录或本地检出。自定义产出目录需要自行清理。
 
 URL 支持和管理命令与 Core 解析之间的差异见[插件管理](https://github.com/Ngwgers/Ngwg-docs/blob/main/plugin-declaration.md)。
 配置文件不会把应用层插件信任开关变成代码沙箱：只运行你愿意在本机执行的插件和主题。
