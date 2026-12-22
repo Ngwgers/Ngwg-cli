@@ -9,7 +9,8 @@ end
 
 # URL for the core repo: Ngwg.core-repo-url in ngwg.yaml → official default
 function ngwg_core_repo_url
-    set -l url "$ngwg_cfg_core_url"
+    set -l url (ngwg_read_config_value core-url)
+    or return 1
     if test -z "$url"
         set url (ngwg_official_url core)
     end
@@ -73,7 +74,11 @@ end
 # store management can parse declarations with Bun without loading the engine.
 function ngwg_prepare_config
     ngwg_ensure_root
-    ngwg_scrape_ngwg_section
+    # Parse once here to fail early on malformed YAML even for CLI-only
+    # management commands. The value itself is queried again by commands that
+    # need the configured Core or theme source.
+    ngwg_read_config_value core-url >/dev/null
+    or exit 1
     set -gx NGWG_CORE_REPO_URL (ngwg_core_repo_url)
     # built-in plugin fallbacks: legacy per-plugin env vars win; then export
     # the generic map consumed by the TS bridge and the declaration reader.
@@ -101,7 +106,7 @@ function ngwg_prepare_config
 end
 
 # prepare everything the TS implementation needs:
-# repo URLs (scraped + normalized), resolved core, default theme and the
+# repo URLs (YAML-parsed + normalized), resolved core, default theme and the
 # official default plugin sources (env overrides win)
 function ngwg_prepare
     ngwg_prepare_config

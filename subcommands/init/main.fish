@@ -1,7 +1,7 @@
 #!/usr/bin/env fish
 # ngwg init — scaffold ngwg.yaml + source/_posts. Pure fish: the scaffold is
-# plain file writing; repo sources come from lib/config.fish (scraped or
-# official defaults). The theme source is declared via themes.pacific.
+# plain file writing; repo sources come from lib/config.ts or official
+# defaults. The theme source is declared via themes.pacific.
 
 source (realpath (status dirname)/../../lib/log.fish)
 source (realpath (status dirname)/../../lib/config.fish)
@@ -23,7 +23,7 @@ if test -e "$scaffold_post"
     exit 1
 end
 
-ngwg_scrape_ngwg_section
+ngwg_prepare_config
 set -l core_url (ngwg_core_repo_url)
 set -l theme_url (ngwg_theme_repo_url)
 
