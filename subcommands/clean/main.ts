@@ -1,8 +1,9 @@
 // ngwg clean resolves only the output-directory setting. It must not load
 // Core because this command is also the recovery path for a broken install.
-import { lstat, readFile, realpath, rm } from "node:fs/promises";
+import { lstat, realpath, rm } from "node:fs/promises";
 import * as path from "node:path";
 import { runMain, rootDir } from "../../lib/bridge.ts";
+import { readCliConfig } from "../../lib/config.ts";
 
 function isInside(root: string, target: string): boolean {
   const relative = path.relative(root, target);
@@ -35,28 +36,19 @@ async function resolveForRemoval(root: string, configured: string): Promise<stri
 
 await runMain(async () => {
   const root = await realpath(rootDir());
-  const candidates = [path.join(root, "ngwg.yaml"), path.join(root, "ngwg.yml")];
-  let selected: string | undefined;
-  for (const candidate of candidates) {
-    try { await lstat(candidate); selected = candidate; break; } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    }
-  }
-
   let publicDir = "public";
-  if (selected) {
-    let config: any;
-    try {
-      config = Bun.YAML.parse(await readFile(selected, "utf8"));
-    } catch (error) {
-      throw new Error(`cannot parse ${path.basename(selected)}: ${(error as Error).message}; fix the YAML, then rerun ngwg clean`);
-    }
-    if (!config || typeof config !== "object" || Array.isArray(config)) {
-      throw new Error(`${path.basename(selected)} must contain a YAML mapping; fix it, then rerun ngwg clean`);
-    }
-    if (config.public_dir !== undefined) {
-      if (typeof config.public_dir !== "string") throw new Error(`public_dir in ${path.basename(selected)} must be a path string; fix it, then rerun ngwg clean`);
-      publicDir = config.public_dir;
+  let cliConfig: ReturnType<typeof readCliConfig>;
+  try {
+    cliConfig = readCliConfig(root);
+  } catch (error) {
+    throw new Error(`${(error as Error).message}; fix the YAML, then rerun ngwg clean`);
+  }
+  if (cliConfig.configFile) {
+    if (cliConfig.publicDir !== undefined) {
+      if (typeof cliConfig.publicDir !== "string") {
+        throw new Error(`public_dir in ${path.basename(cliConfig.configFile)} must be a path string; fix it, then rerun ngwg clean`);
+      }
+      publicDir = cliConfig.publicDir;
     }
   }
 
