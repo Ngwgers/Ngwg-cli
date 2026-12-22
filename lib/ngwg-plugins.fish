@@ -40,6 +40,19 @@ function plugin_path
     echo (plugin_store $root)/$name
 end
 
+# Resolve explicitly relative local sources against the requested site root.
+# Core uses the project root for ./ and ../ declarations; management commands
+# must use the same base even when invoked from another working directory.
+function plugin_source_url  # <url> <project-root>
+    set -l url "$argv[1]"
+    set -l root "$argv[2]"
+    if string match -q './*' -- "$url"; or string match -q '../*' -- "$url"
+        echo "$root/$url"
+    else
+        echo "$url"
+    end
+end
+
 function fail
     echo "ngwg-plugins: $argv[1]" >&2
     exit 1
@@ -186,7 +199,7 @@ switch $cmd
         set -l root $rest[3]
         test -z "$root"; and set root .
         test -n "$name"; or fail "usage: ngwg-plugins.fish install <name> <url> [project-root]"
-        fetch_plugin "$name" "$url" (plugin_path "$name" "$root")
+        fetch_plugin "$name" (plugin_source_url "$url" "$root") (plugin_path "$name" "$root")
 
     case install-all
         set -l root $rest[1]
@@ -198,7 +211,7 @@ switch $cmd
             set -l url $parts[3]
             switch $scope
                 case user theme-required default
-                    fetch_plugin "$name" "$url" (plugin_path "$name" "$root")
+                    fetch_plugin "$name" (plugin_source_url "$url" "$root") (plugin_path "$name" "$root")
                 case theme-optional
                     if not is_installed "$name" "$root"
                         echo "安装这些插件可能获得更好体验: '$name' ($url)"
@@ -214,6 +227,7 @@ switch $cmd
         test -n "$name"; or fail "usage: ngwg-plugins.fish update <name> [project-root]"
         set -l url (declared_url "$name" $root)
         test -n "$url"; or fail "plugin '$name' has no URL declared in ngwg.yaml / theme.yaml — update the declaration first"
+        set url (plugin_source_url "$url" "$root")
         set -l target (plugin_path "$name" "$root")
         if test -d "$target"
             fetch_plugin "$name" "$url" "$target" replace
@@ -233,7 +247,7 @@ switch $cmd
             set -l parts (string split \t -- $line)
             set -l scope $parts[1]
             set -l name $parts[2]
-            set -l url $parts[3]
+            set -l url (plugin_source_url "$parts[3]" "$root")
             set -l target (plugin_path "$name" "$root")
             if test -d "$target"
                 fetch_plugin "$name" "$url" "$target" replace
