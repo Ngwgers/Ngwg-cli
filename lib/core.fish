@@ -123,3 +123,21 @@ function ngwg_run_ts  # <main.fish path> [args...]
     set -l ts (string replace -r '\.fish$' '.ts' -- "$argv[1]")
     exec bun "$ts" $argv[2..-1]
 end
+
+# restartable variant for the dev daemon. The TS process exits with 75 after
+# closing its listener when a plugin source changes; rerun it in the same Fish
+# process so the configured port is rebound and the browser can reconnect.
+function ngwg_run_ts_restart  # <main.fish path> [args...]
+    if not type -q bun
+        ngwg_error "bun is required but was not found in PATH"
+        exit 1
+    end
+    set -l ts (string replace -r '\.fish$' '.ts' -- "$argv[1]")
+    while true
+        bun "$ts" $argv[2..-1]
+        set -l code $status
+        if test $code -ne 75
+            return $code
+        end
+    end
+end

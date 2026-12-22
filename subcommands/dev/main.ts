@@ -32,5 +32,6 @@ await runMain(async () => {
     defaultPlugins: defaultPlugins(),
     defaultTheme: defaultTheme(),
     pluginScript: pluginScript(),
+    onPluginChange: () => process.exit(75),
   });
 });
