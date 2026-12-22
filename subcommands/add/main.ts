@@ -30,6 +30,13 @@ export interface AddArgs {
 /** Parse `ngwg add` arguments. -T/-C collect values until the next flag. */
 export function parseAddArgs(argv: string[]): AddArgs {
   const out: AddArgs = { tags: [], categories: [], help: false, flagsMode: false };
+  const requiredValue = (index: number, flag: string): string => {
+    const value = argv[index + 1];
+    if (value === undefined || value.startsWith("-")) {
+      throw new Error(`flag '${flag}' requires a value (see ${ADD_USAGE.split("\n")[0]})`);
+    }
+    return value;
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const collect = (): string[] => {
@@ -37,13 +44,16 @@ export function parseAddArgs(argv: string[]): AddArgs {
       while (i + 1 < argv.length && !argv[i + 1].startsWith("-")) {
         vals.push(argv[++i]);
       }
+      if (vals.length === 0) {
+        throw new Error(`flag '${a}' requires at least one value (see ${ADD_USAGE.split("\n")[0]})`);
+      }
       return vals;
     };
     switch (a) {
       case "-L":
       case "--label":
       case "--title":
-        out.label = argv[++i];
+        out.label = requiredValue(i++, a);
         break;
       case "-T":
       case "--tags":
@@ -56,7 +66,7 @@ export function parseAddArgs(argv: string[]): AddArgs {
         break;
       case "-D":
       case "--date":
-        out.date = argv[++i];
+        out.date = requiredValue(i++, a);
         break;
       case "-h":
       case "--help":
