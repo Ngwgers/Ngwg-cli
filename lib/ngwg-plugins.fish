@@ -66,6 +66,7 @@ function fetch_plugin
     set -l url $argv[2]
     set -l dest $argv[3]
     set -l replace $argv[4]
+    set -l commit $argv[5]
 
     if test -d "$dest"; and test -z "$replace"
         echo "plugin '$name' already installed at $dest"
@@ -75,6 +76,19 @@ function fetch_plugin
     mkdir -p (dirname $dest)
     set -l tmp (mktemp -d)/$name
 
+    if test -n "$commit"
+        # A lock entry names an exact commit. Fetch it directly so a build
+        # never silently substitutes the current default branch.
+        if string match -qr '^[\w.-]+/[\w.-]+$' -- "$url"
+            set url "https://github.com/$url"
+        end
+        mkdir -p "$tmp"
+        git init -q "$tmp"; or fail "could not initialize plugin checkout for '$name'"
+        git -C "$tmp" fetch --depth 1 "$url" "$commit" 2>/dev/null
+        or fail "could not fetch locked commit $commit for plugin '$name' from $url"
+        git -C "$tmp" checkout --detach FETCH_HEAD >/dev/null 2>&1
+        or fail "could not check out locked commit $commit for plugin '$name'"
+    else
     switch $url
         case 'file://*'
             set -l src (string replace 'file://' '' -- $url)
@@ -104,6 +118,7 @@ function fetch_plugin
             # 'user/repo' shorthand → GitHub
             git clone --depth 1 "https://github.com/$url" "$tmp" 2>/dev/null
             or fail "could not clone https://github.com/$url"
+    end
     end
 
     precompile "$tmp"
@@ -197,9 +212,15 @@ switch $cmd
         set -l name $rest[1]
         set -l url $rest[2]
         set -l root $rest[3]
+        set -l commit $rest[4]
         test -z "$root"; and set root .
         test -n "$name"; or fail "usage: ngwg-plugins.fish install <name> <url> [project-root]"
-        fetch_plugin "$name" (plugin_source_url "$url" "$root") (plugin_path "$name" "$root")
+        set -l target (plugin_path "$name" "$root")
+        set -l replace
+        if test -n "$commit"; and test -d "$target"
+            set replace replace
+        end
+        fetch_plugin "$name" (plugin_source_url "$url" "$root") "$target" "$replace" "$commit"
 
     case install-all
         set -l root $rest[1]

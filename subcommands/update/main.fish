@@ -47,6 +47,15 @@ function is_local_url
     string match -q '/*' -- "$argv[1]"; or string match -q './*' -- "$argv[1]"; or string match -q '../*' -- "$argv[1]"
 end
 
+function refresh_component_lock  # <plugins|themes> [name] [source URL]
+    set -l script (ngwg_cli_root)/lib/component-lock.ts
+    if test -n "$argv[2]"
+        bun "$script" refresh "$NGWG_ROOT" "$argv[1]" "$argv[2]" "$argv[3]"
+    else
+        bun "$script" refresh-all "$NGWG_ROOT" "$argv[1]"
+    end
+end
+
 # source for a theme store copy: themes.<name> declaration → CLI default
 # theme URL (pacific) → the copy's own git origin. The local-path skip applies
 # only to declarations — a git origin is always fetchable.
@@ -90,10 +99,15 @@ function update_themes  # [name...]
             end
             if test "$kind" = decl; and is_local_url "$url"
                 ngwg_info "theme \"$name\" is declared as a local path ($url) — used directly, nothing to fetch"
+                refresh_component_lock themes "$name" "$url"; or set failed 1
                 continue
             end
             if test -f "$store/theme.yaml"
-                update_one "theme \"$name\"" "$store" theme.yaml "$url"; or set failed 1
+                if update_one "theme \"$name\"" "$store" theme.yaml "$url"
+                    refresh_component_lock themes "$name" "$url"; or set failed 1
+                else
+                    set failed 1
+                end
             else
                 if not ngwg_store_fetch "$url" "$store" theme.yaml
                     ngwg_error "could not fetch theme \"$name\" from $url into $store. The fetched repository is not a Ngwg theme (missing theme.yaml). Check themes.$name in ngwg.yaml."
@@ -101,6 +115,7 @@ function update_themes  # [name...]
                     continue
                 end
                 ngwg_ok "installed theme \"$name\" → $store"
+                refresh_component_lock themes "$name" "$url"; or set failed 1
             end
         end
         return $failed
@@ -123,9 +138,14 @@ function update_themes  # [name...]
             end
             if test "$kind" = decl; and is_local_url "$url"
                 ngwg_info "theme \"$entry\" is declared as a local path ($url) — used directly, nothing to fetch"
+                refresh_component_lock themes "$entry" "$url"; or set failed 1
                 continue
             end
-            update_one "theme \"$entry\"" "$store" theme.yaml "$url"; or set failed 1
+            if update_one "theme \"$entry\"" "$store" theme.yaml "$url"
+                refresh_component_lock themes "$entry" "$url"; or set failed 1
+            else
+                set failed 1
+            end
             set updated (math $updated + 1)
         end
     end
@@ -140,13 +160,20 @@ function update_plugins  # [name...]
     set -l script (ngwg_cli_root)/lib/ngwg-plugins.fish
     if test (count $names) -eq 0
         fish "$script" update-all $NGWG_ROOT
-        return $status
+        set -l code $status
+        if test $code -eq 0
+            refresh_component_lock plugins
+            or return $status
+        end
+        return $code
     end
     for name in $names
         fish "$script" update "$name" $NGWG_ROOT
         if test $status -ne 0
             return $status
         end
+        refresh_component_lock plugins "$name"
+        or return $status
     end
     return 0
 end

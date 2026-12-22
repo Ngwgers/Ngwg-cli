@@ -21,13 +21,13 @@ usage:
   ngwg plugin remove <name>
   ngwg plugin path
   ngwg update [core|theme [name...]|plugin [name...]]
-                              update the CLI-managed copies in <root>/.ngwg/
-                              (core, themes, installed plugins) to the
-                              latest version; without a target everything is
-                              updated. 'update core' and 'update theme <name>'
-                              also install when the store copy is missing
-                              (a theme's source comes from themes.<name> in
+                              update the CLI-managed copies in <root>/.ngwg/;
+                              without a target, refresh existing copies;
+                              core and named themes install when missing
+                              (a theme source comes from themes.<name> in
                               ngwg.yaml)
+  ngwg lock                   record remote plugin/theme commits in ngwg.lock
+                              (direct local paths are omitted)
   ngwg clean                  remove public/ and the .ngwg/ directory
   ngwg help | version
 
