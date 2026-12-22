@@ -17,6 +17,12 @@ if test -f "$root/ngwg.yaml"; or test -f "$root/ngwg.yml"
     exit 1
 end
 
+set -l scaffold_post "$root/source/_posts/2026-01-01-hello-world.md"
+if test -e "$scaffold_post"
+    ngwg_error "refusing to overwrite existing post at $scaffold_post; move it or run init in an empty directory, then retry"
+    exit 1
+end
+
 ngwg_scrape_ngwg_section
 set -l core_url (ngwg_core_repo_url)
 set -l theme_url (ngwg_theme_repo_url)
