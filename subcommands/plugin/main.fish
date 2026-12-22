@@ -1,14 +1,14 @@
 #!/usr/bin/env fish
 # ngwg plugin — plugin store management, handled entirely by the CLI's
-# ngwg-plugins.fish script. The core is resolved first because the script's
-# declaration reader (plugin-urls.ts) uses the core's YAML parser.
+# ngwg-plugins.fish script. Declaration parsing uses Bun's YAML runtime and
+# does not require resolving or downloading Core.
 
 source (realpath (status dirname)/../../lib/log.fish)
 source (realpath (status dirname)/../../lib/config.fish)
 source (realpath (status dirname)/../../lib/store.fish)
 source (realpath (status dirname)/../../lib/core.fish)
 
-ngwg_prepare
+ngwg_prepare_config
 
 set -l rest
 for a in $argv

@@ -15,10 +15,9 @@ source (realpath (status dirname)/../../lib/config.fish)
 source (realpath (status dirname)/../../lib/store.fish)
 source (realpath (status dirname)/../../lib/core.fish)
 
-# full preparation: the plugin-management script's declaration reader uses
-# the core's YAML parser, so the core must be resolved (and downloaded when
-# absent) even though the update logic itself is plain git
-ngwg_prepare
+# update and plugin management only need the CLI's lightweight configuration
+# environment; they do not need to resolve or download Core.
+ngwg_prepare_config
 set -l args (ngwg_take_log_flags $argv)
 
 # update (or install) one managed copy

@@ -68,10 +68,10 @@ function ngwg_default_theme_dir
     end
 end
 
-# prepare everything the TS implementation and child scripts need:
-# repo URLs (scraped + normalized), resolved core, default theme and the
-# official default plugin sources (env overrides win)
-function ngwg_prepare
+# prepare the configuration and source environment needed by CLI-only
+# commands. This intentionally does not resolve or download Core: plugin and
+# store management can parse declarations with Bun without loading the engine.
+function ngwg_prepare_config
     ngwg_ensure_root
     ngwg_scrape_ngwg_section
     set -gx NGWG_CORE_REPO_URL (ngwg_core_repo_url)
@@ -98,6 +98,13 @@ function ngwg_prepare
     if test -n "$theme"
         set -gx NGWG_DEFAULT_THEME "$theme"
     end
+end
+
+# prepare everything the TS implementation needs:
+# repo URLs (scraped + normalized), resolved core, default theme and the
+# official default plugin sources (env overrides win)
+function ngwg_prepare
+    ngwg_prepare_config
     set -gx NGWG_CORE (ngwg_resolve_core)
 end
 
