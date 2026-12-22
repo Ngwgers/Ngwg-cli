@@ -79,8 +79,9 @@ Core 本身不内置官方插件或主题。
 `NGWG_PLUGIN_DIR` 改址；本地路径插件在构建时直接加载，插件管理命令仍是在操作店
 副本。更新/安装不会自动把插件声明写回 ngwg.yaml。
 
-`clean` 当前固定删除 `<root>/public` 和 `<root>/.ngwg`，**不读取自定义 public_dir**，
-也不清理外部插件存储目录或本地检出。自定义产出目录需要自行清理。
+`clean` 删除配置中的 `public_dir`（缺少配置时使用 `<root>/public`）和
+`<root>/.ngwg`，不清理外部插件存储目录或本地检出。无效配置、项目根目录、根外路径
+或解析到根外的软链接会使命令在删除前失败。
 
 URL 支持和管理命令与 Core 解析之间的差异见[插件管理](https://github.com/Ngwgers/Ngwg-docs/blob/main/plugin-declaration.md)。
 配置文件不会把应用层插件信任开关变成代码沙箱：只运行你愿意在本机执行的插件和主题。
