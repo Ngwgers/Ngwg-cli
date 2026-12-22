@@ -4,8 +4,10 @@
 echo "ngwg — a quiet static site generator
 
 usage:
-  ngwg build                  generate public/ (full pipeline, steps 1-9)
-  ngwg dev [--port N] [--speed KBPS]
+  ngwg build [--include-drafts]
+                              generate public/ (drafts and scheduled posts
+                              are excluded unless explicitly included)
+  ngwg dev [--port N] [--speed KBPS] [--include-drafts]
                               dev daemon with live-reload; --speed simulates a
                               weak network (10 KB/s ≈ a 10 KB file in 1s;
                               0 or negative disables, the default)

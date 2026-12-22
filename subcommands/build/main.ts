@@ -6,10 +6,12 @@ import { applyLogLevel, defaultPlugins, defaultTheme, loadCore, pluginScript, ro
 
 await runMain(async () => {
   const core = await loadCore();
-  applyLogLevel(core, process.argv.slice(2));
+  const args = applyLogLevel(core, process.argv.slice(2));
+  const includeDrafts = args.includes("--include-drafts");
   const log = new core.Logger("ngwg");
   await core.build(rootDir(), {
     log,
+    includeDrafts,
     defaultPlugins: defaultPlugins(),
     defaultTheme: defaultTheme(),
     pluginScript: pluginScript(),
