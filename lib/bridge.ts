@@ -40,6 +40,28 @@ export function applyLogLevel(core: any, argv: string[]): string[] {
   return rest;
 }
 
+/** Read `--name N` or `--name=N` as a positive safe integer option. */
+export function positiveIntegerOption(args: string[], name: string): number | undefined {
+  let raw: string | undefined;
+  let seen = false;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg.startsWith(`${name}=`)) {
+      seen = true;
+      raw = arg.slice(name.length + 1);
+    } else if (arg === name) {
+      seen = true;
+      raw = args[++i];
+    }
+  }
+  if (!seen) return undefined;
+  if (raw === undefined || !/^[1-9]\d*$/.test(raw) || !Number.isSafeInteger(Number(raw))) {
+    console.error(`ngwg: ${name} needs a positive integer`);
+    process.exit(2);
+  }
+  return Number(raw);
+}
+
 /** Built-in fallback plugin sources (env overrides win; fish lib sets them). */
 export function defaultPlugins(): Record<string, string> {
   return defaultPluginDeclarations();

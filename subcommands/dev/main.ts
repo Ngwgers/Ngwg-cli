@@ -2,12 +2,13 @@
 // Fish (main.fish) resolves the core and injects the environment; this file
 // parses the flags and wires the core's public API.
 
-import { applyLogLevel, defaultPlugins, defaultTheme, loadCore, pluginScript, rootDir, runMain } from "../../lib/bridge.ts";
+import { applyLogLevel, defaultPlugins, defaultTheme, loadCore, pluginScript, positiveIntegerOption, rootDir, runMain } from "../../lib/bridge.ts";
 
 await runMain(async () => {
   const core = await loadCore();
   const rest = applyLogLevel(core, process.argv.slice(2));
   const includeDrafts = rest.includes("--include-drafts");
+  const concurrency = positiveIntegerOption(rest, "--concurrency");
   const log = new core.Logger("ngwg");
 
   const portIdx = rest.indexOf("--port");
@@ -28,6 +29,7 @@ await runMain(async () => {
     port,
     speed,
     includeDrafts,
+    concurrency,
     log,
     defaultPlugins: defaultPlugins(),
     defaultTheme: defaultTheme(),

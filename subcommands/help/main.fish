@@ -4,10 +4,10 @@
 echo "ngwg — a quiet static site generator
 
 usage:
-  ngwg build [--include-drafts]
+  ngwg build [--include-drafts] [--concurrency N]
                               generate public/ (drafts and scheduled posts
                               are excluded unless explicitly included)
-  ngwg dev [--port N] [--speed KBPS] [--include-drafts]
+  ngwg dev [--port N] [--speed KBPS] [--include-drafts] [--concurrency N]
                               dev daemon with live-reload; --speed simulates a
                               weak network (10 KB/s ≈ a 10 KB file in 1s;
                               0 or negative disables, the default)
@@ -33,6 +33,7 @@ usage:
 
 options:
   --root=DIR                  project root (default: current directory)
+  --concurrency N             maximum number of concurrent parse/deploy tasks (default: 8)
   --quiet                     only errors and warnings
   --verbose                   trace every operation (reads, writes, parses…)
 
