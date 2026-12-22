@@ -27,6 +27,19 @@ function plugin_store
     end
 end
 
+# plugin_path <name> <project-root>: resolve one managed plugin directory.
+# Plugin declaration keys are directory names, not paths.  Keeping the key to
+# one path segment prevents install/update/remove from escaping the store via
+# `..`, absolute paths, or nested directories.
+function plugin_path
+    set -l name $argv[1]
+    set -l root $argv[2]
+    if test -z "$name"; or test "$name" = "."; or test "$name" = ".."; or string match -q '*/*' -- "$name"
+        fail "invalid plugin name '$name' (must be a single path segment)"
+    end
+    echo (plugin_store $root)/$name
+end
+
 function fail
     echo "ngwg-plugins: $argv[1]" >&2
     exit 1
@@ -105,7 +118,7 @@ end
 function is_installed
     set -l name $argv[1]
     set -l root $argv[2]
-    test -f (plugin_store $root)/$name/ngwg-plugin.yaml
+    test -f (plugin_path "$name" "$root")/ngwg-plugin.yaml
 end
 
 # resolve plugin declarations from ngwg.yaml + theme.yaml via the helper
@@ -156,12 +169,11 @@ switch $cmd
         set -l root $rest[3]
         test -z "$root"; and set root .
         test -n "$name"; or fail "usage: ngwg-plugins.fish install <name> <url> [project-root]"
-        fetch_plugin "$name" "$url" (plugin_store $root)/$name
+        fetch_plugin "$name" "$url" (plugin_path "$name" "$root")
 
     case install-all
         set -l root $rest[1]
         test -z "$root"; and set root .
-        set -l store (plugin_store $root)
         for line in (read_declarations $root)
             set -l parts (string split \t -- $line)
             set -l scope $parts[1]
@@ -169,7 +181,7 @@ switch $cmd
             set -l url $parts[3]
             switch $scope
                 case user theme-required default
-                    fetch_plugin "$name" "$url" "$store/$name"
+                    fetch_plugin "$name" "$url" (plugin_path "$name" "$root")
                 case theme-optional
                     if not is_installed "$name" "$root"
                         echo "安装这些插件可能获得更好体验: '$name' ($url)"
@@ -183,15 +195,15 @@ switch $cmd
         set -l root $rest[2]
         test -z "$root"; and set root .
         test -n "$name"; or fail "usage: ngwg-plugins.fish update <name> [project-root]"
-        set -l store (plugin_store $root)
         set -l url (declared_url "$name" $root)
         test -n "$url"; or fail "plugin '$name' has no URL declared in ngwg.yaml / theme.yaml — update the declaration first"
-        if test -d "$store/$name"
-            fetch_plugin "$name" "$url" "$store/$name" replace
+        set -l target (plugin_path "$name" "$root")
+        if test -d "$target"
+            fetch_plugin "$name" "$url" "$target" replace
         else if test (declared_scope "$name" $root) = default
             # built-in fallbacks can be installed explicitly even when the
             # config does not mention them
-            fetch_plugin "$name" "$url" "$store/$name"
+            fetch_plugin "$name" "$url" "$target"
         else
             fail "plugin '$name' is not installed (try: ngwg plugin install-all)"
         end
@@ -199,20 +211,20 @@ switch $cmd
     case update-all
         set -l root $rest[1]
         test -z "$root"; and set root .
-        set -l store (plugin_store $root)
         set -l updated 0
         for line in (read_declarations $root)
             set -l parts (string split \t -- $line)
             set -l scope $parts[1]
             set -l name $parts[2]
             set -l url $parts[3]
-            if test -d "$store/$name"
-                fetch_plugin "$name" "$url" "$store/$name" replace
+            set -l target (plugin_path "$name" "$root")
+            if test -d "$target"
+                fetch_plugin "$name" "$url" "$target" replace
                 set updated (math $updated + 1)
             else if test "$scope" = default
                 # built-in fallbacks are required even when the config does
                 # not mention them: detect and install the missing copy
-                fetch_plugin "$name" "$url" "$store/$name"
+                fetch_plugin "$name" "$url" "$target"
                 set updated (math $updated + 1)
             else
                 echo "plugin '$name' ($scope) is not installed — skipped"
@@ -245,7 +257,7 @@ switch $cmd
         set -l name $rest[1]
         set -l root $rest[2]
         test -z "$root"; and set root .
-        set -l target (plugin_store $root)/$name
+        set -l target (plugin_path "$name" "$root")
         test -d "$target"; or fail "plugin '$name' is not installed"
         rm -rf "$target"
         echo "removed plugin '$name'"
