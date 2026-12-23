@@ -5,7 +5,7 @@
 //                          with today, editable), tags, categories; ↑↓ to
 //                          move between fields, Enter to confirm
 //   flags (any of -L/-T/-C/-D)  create without a UI:
-//                          ngwg add -L "标题" -T tag1 tag2 -C 分类 -D 2026-05-05
+//                          ngwg add -L "Title" -T tag1 tag2 -C Category -D 2026-05-05
 //                          (-D defaults to today; -L is required here)
 //
 // The post lands in <source_dir>/_posts/<date>-<slug>.md.
@@ -88,8 +88,8 @@ export function parseAddArgs(argv: string[]): AddArgs {
 export const ADD_USAGE = `usage: ngwg add [-L title] [-T tag...] [-C category...] [-D date]
 
   ngwg add                          interactive form (TUI)
-  ngwg add -L "你好 世界"            flags mode; -D defaults to today
-  ngwg add -L 标题 -T tag1 tag2 -C 分类 -D 2026-05-05
+  ngwg add -L "Hello World"          flags mode; -D defaults to today
+  ngwg add -L Title -T tag1 tag2 -C Category -D 2026-05-05
 
   -L, --label <title>      post title
   -T, --tags <tag...>      tags (space separated)
@@ -117,7 +117,7 @@ export function buildPostContent(args: { label: string; date: string; tags: stri
   let fm = `---\ntitle: ${yamlScalar(args.label)}\ndate: ${yamlScalar(args.date)}\n`;
   fm += yamlList("tags", args.tags);
   fm += yamlList("categories", args.categories);
-  fm += `---\n\n# ${args.label}\n\n从这里开始写。\n`;
+  fm += `---\n\n# ${args.label}\n\nStart writing here.\n`;
   return fm;
 }
 
@@ -128,7 +128,7 @@ export async function resolveTarget(
   args: { label: string; date: string; tags: string[]; categories: string[] },
 ): Promise<{ file: string; content: string }> {
   const config = await core.loadUserConfig(rootDir).catch((e: Error) => {
-    throw new (core.ConfigError as new (m: string) => Error)(`${e.message}\n运行 \`ngwg init\` 先创建站点配置。`);
+    throw new (core.ConfigError as new (m: string) => Error)(`${e.message}\nRun \`ngwg init\` to create a site configuration first.`);
   });
   const postsDir = path.resolve(rootDir, config.source_dir ?? "source", "_posts");
   const file = path.join(postsDir, `${args.date}-${core.slugify(args.label)}.md`);
@@ -158,31 +158,31 @@ export async function addCommand(core: any, argv: string[], root: string, log: L
 
   if (!args.flagsMode) {
     if (!process.stdin.isTTY) {
-      throw new Error("stdin 不是终端，无法启动交互界面 —— 请使用参数：\n" + ADD_USAGE);
+      throw new Error("stdin is not a terminal, so the interactive prompt cannot start. Use flags instead:\n" + ADD_USAGE);
     }
     const form = await runTui(core, root);
     if (!form) {
-      log.info("已取消，未创建任何文件");
+      log.info("Cancelled; no files were created.");
       return;
     }
     parsed = form;
   } else {
     if (!args.label || !args.label.trim()) {
-      throw new Error("无界面模式需要标题：ngwg add -L \"标题\"（或运行 ngwg add 进入交互界面）\n" + ADD_USAGE);
+      throw new Error("Flag mode requires a title: ngwg add -L \"Title\" (or run ngwg add for the interactive prompt)\n" + ADD_USAGE);
     }
     const date = args.date ?? today();
     if (!validDate(date)) {
-      throw new Error(`日期格式应为 YYYY-MM-DD，收到：${args.date}`);
+      throw new Error(`Date must use YYYY-MM-DD format; received: ${args.date}`);
     }
     parsed = { label: args.label.trim(), date, tags: args.tags, categories: args.categories };
   }
 
   const { file, content } = await resolveTarget(core, root, parsed);
   if (existsSync(file)) {
-    throw new Error(`文件已存在：${file}`);
+    throw new Error(`File already exists: ${file}`);
   }
   await writeFile(file, content);
-  log.ok(`已创建 ${file}`);
+  log.ok(`Created ${file}`);
 }
 
 // --- minimal TUI -------------------------------------------------------------
@@ -228,10 +228,10 @@ const RESET = "\x1b[0m";
 
 function newFields(): Field[] {
   return [
-    { label: "标题", value: "", placeholder: "文章标题（必填）" },
-    { label: "日期", value: today(), placeholder: "YYYY-MM-DD" },
-    { label: "标签", value: "", placeholder: "逗号分隔，可留空" },
-    { label: "分类", value: "", placeholder: "逗号分隔，可留空" },
+    { label: "Title", value: "", placeholder: "Post title (required)" },
+    { label: "Date", value: today(), placeholder: "YYYY-MM-DD" },
+    { label: "Tags", value: "", placeholder: "Comma-separated; optional" },
+    { label: "Categories", value: "", placeholder: "Comma-separated; optional" },
   ];
 }
 
@@ -239,7 +239,7 @@ async function runTui(core: any, root: string): Promise<FormResult | null> {
   return runTuiSession(core, root, newFields());
 }
 
-/** The form + confirmation loop (fresh start and "返回编辑" share it). */
+/** The form and confirmation loop (fresh start and editing share it). */
 async function runTuiSession(core: any, root: string, fields: Field[]): Promise<FormResult | null> {
   let active = 0;
   let message = "";
@@ -247,13 +247,13 @@ async function runTuiSession(core: any, root: string, fields: Field[]): Promise<
   process.stdin.setRawMode(true);
   try {
     while (true) {
-      let out = `${CLEAR}\n  ngwg add — 新文章\n\n`;
+      let out = `${CLEAR}\n  ngwg add — New Post\n\n`;
       fields.forEach((f, i) => {
         const cur = i === active;
         const text = f.value || (cur ? "" : `${DIM}${f.placeholder}${RESET}`);
         out += `  ${cur ? `${CYAN}▸${RESET}` : " "} ${f.label}  ${cur ? `${CYAN}${f.value}${RESET}` : text}${cur ? "█" : ""}\n`;
       });
-      out += `\n  ${DIM}Enter 下一项 / ↑↓ 切换字段 / Ctrl+C 取消${RESET}\n`;
+      out += `\n  ${DIM}Enter: next field / ↑↓: change field / Ctrl+C: cancel${RESET}\n`;
       if (message) out += `  ${YELLOW}${message}${RESET}\n`;
       process.stdout.write(out);
       message = "";
@@ -278,12 +278,12 @@ async function runTuiSession(core: any, root: string, fields: Field[]): Promise<
           continue;
         }
         if (!fields[0].value.trim()) {
-          message = "标题不能为空";
+          message = "Title cannot be empty.";
           active = 0;
           continue;
         }
         if (!validDate(fields[1].value.trim())) {
-          message = `日期格式应为 YYYY-MM-DD，收到：${fields[1].value.trim() || "(空)"}`;
+          message = `Date must use YYYY-MM-DD format; received: ${fields[1].value.trim() || "(empty)"}`;
           active = 1;
           continue;
         }
@@ -303,18 +303,18 @@ async function runTuiSession(core: any, root: string, fields: Field[]): Promise<
     // ---- confirmation loop ----
     while (true) {
       const target = await resolveTarget(core, root, parsed).catch((e: Error) => ({
-        file: `（配置错误：${e.message.split("\n")[0]}）`,
+        file: `(configuration error: ${e.message.split("\n")[0]})`,
         content: "",
       }));
       process.stdout.write(
-        `${CLEAR}\n  即将创建：\n\n    ${target.file}\n\n` +
+        `${CLEAR}\n  Ready to create:\n\n    ${target.file}\n\n` +
           DIM +
           target.content
             .split("\n")
             .map((l) => `    ${l}`)
             .join("\n") +
           RESET +
-          `\n\n  ${CYAN}Y${RESET} 创建 · ${CYAN}e${RESET} 返回编辑 · ${CYAN}q${RESET} 取消\n`,
+          `\n\n  ${CYAN}Y${RESET} Create · ${CYAN}e${RESET} Edit · ${CYAN}q${RESET} Cancel\n`,
       );
       const key = (await readKey()).toLowerCase();
       if (key === "y" || key === "\r" || key === "\n") return parsed;

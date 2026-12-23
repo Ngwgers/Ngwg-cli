@@ -41,21 +41,21 @@ else
 "
 end
 
-printf '# ngwg configuration\ntitle: My Site\ndescription: 安静的站点\nbaseurl: /\ntheme: pacific\n%s# repo sources used by the CLI\nNgwg:\n  core-repo-url: %s\nsource_dir: source\npublic_dir: public\n' "$theme_block" "$core_url" > "$root/ngwg.yaml"
+printf '# ngwg configuration\ntitle: My Site\ndescription: A quiet site\nbaseurl: /\ntheme: pacific\n%s# repo sources used by the CLI\nNgwg:\n  core-repo-url: %s\nsource_dir: source\npublic_dir: public\n' "$theme_block" "$core_url" > "$root/ngwg.yaml"
 
 # echo lines, not printf — a leading "---" format string mangles printf
 begin
     echo ---
-    echo "title: 你好，世界"
+    echo "title: Hello, World"
     echo "date: 2026-01-01"
     echo "tags:"
-    echo "  - 随笔"
-    echo "categories: 开始"
+    echo "  - Notes"
+    echo "categories: Getting Started"
     echo ---
     echo ""
-    echo "# 你好，世界"
+    echo "# Hello, World"
     echo ""
-    echo "这是第一篇文章。风从海面吹过来。"
+    echo "This is your first post. A breeze is coming in from the sea."
 end > "$root/source/_posts/2026-01-01-hello-world.md"
 
 ngwg_ok "scaffolded ngwg.yaml and source/_posts in $root"

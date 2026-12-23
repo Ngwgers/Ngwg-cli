@@ -1,19 +1,19 @@
-# Ngwg GitHub Pages 部署工作流
+# Ngwg GitHub Pages deployment workflow
 #
-# 用法：将本文件复制到你的站点仓库的 .github/workflows/generate-website.yaml，
-# 在仓库 Settings → Pages 中把 Source 设为 "GitHub Actions" 即可。
-# 之后每次 push 到 main（或手动触发）都会在干净的 Runner 上全新安装 Ngwg 并构建。
+# Usage: copy this file to .github/workflows/generate-website.yaml in your site repository,
+# then set Settings → Pages → Source to "GitHub Actions".
+# Each push to main (or a manual run) installs Ngwg on a clean runner and builds the site.
 #
-# 工作流做的事：
-#   1. 安装 fish 与 bun（git 在 Runner 上已预装）
-#   2. 浅克隆 Ngwg-cli 到工作区之外（避免 CLI 仓库文件混入站点源文件）
-#   3. 在站点仓库根目录运行 ngwg.fish build
-#      —— Ngwg-core、默认主题与插件由 bootstrap 在构建时自动 git clone 到
-#         <root>/.ngwg/，无需预先安装；本工作流不做缓存，保证每次都是干净安装
-#   4. 将 public/ 上传并部署到 GitHub Pages
+# Workflow steps:
+#   1. Install fish and bun (git is preinstalled on the runner).
+#   2. Shallow-clone Ngwg-cli outside the site repository to keep its files out of site sources.
+#   3. Run ngwg.fish build from the site repository root.
+#      The CLI installs managed Core, theme, and plugin copies into <root>/.ngwg/ as needed.
+#      This workflow does not cache components, so every run starts with a clean install.
+#   4. Upload public/ and deploy it to GitHub Pages.
 #
-# 可按需修改：触发分支、NGWG_CLI_REPO / NGWG_CLI_REF（换成 fork 或固定版本）、
-# build 步骤前追加 bun install（仅当你的插件需要 npm 依赖时）。
+# Customize the trigger branch and NGWG_CLI_REPO / NGWG_CLI_REF (for a fork or fixed version).
+# Add bun install before the build only when your plugins need npm dependencies.
 
 name: Generate Website
 
@@ -29,7 +29,7 @@ permissions:
   pages: write
   id-token: write
 
-# 同一时间只保留一次 Pages 部署，新排队等待、不打断进行中的部署
+# Allow one Pages deployment at a time; queue new runs without cancelling the active deployment.
 concurrency:
   group: pages
   cancel-in-progress: false

@@ -255,7 +255,7 @@ switch $cmd
                 case theme-optional
                     if not is_installed "$name" "$root"
                         if test "$NGWG_LOG_LEVEL" != quiet
-                            echo "安装这些插件可能获得更好体验: '$name' ($url)"
+                            echo "Optional plugin '$name' is available for an enhanced theme experience ($url)."
                             echo "  → fish $script_dir/ngwg-plugins.fish install $name \"$url\""
                         end
                     end
