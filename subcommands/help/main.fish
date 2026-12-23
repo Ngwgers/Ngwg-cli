@@ -1,57 +1,51 @@
 #!/usr/bin/env fish
-# ngwg help — print the usage text. Pure fish; no core needed.
+# ngwg help — print the command reference without resolving Core.
 
-echo "ngwg — a quiet static site generator
+echo "Ngwg — 静态网站生成器
 
-usage:
-  ngwg build [--include-drafts] [--concurrency N]
-                              generate public/ (drafts and scheduled posts
-                              are excluded unless explicitly included)
-  ngwg dev [--port N] [--speed KBPS] [--include-drafts] [--concurrency N]
-                              dev daemon with live-reload; --speed simulates a
-                              weak network (10 KB/s ≈ a 10 KB file in 1s;
-                              0 or negative disables, the default)
-  ngwg init                   scaffold ngwg.yaml + source/ in the current dir
-  ngwg add [-L title] [-T tag...] [-C category...] [-D date]
-                              create a post; without flags an interactive
-                              form opens (-D defaults to today)
-  ngwg plugin install <name> <url>
-  ngwg plugin install-all     install every plugin declared in the configs
-  ngwg plugin list
-  ngwg plugin remove <name>
-  ngwg plugin path
-  ngwg update [core|theme [name...]|plugin [name...]]
-                              update the CLI-managed copies in <root>/.ngwg/;
-                              without a target, refresh existing copies;
-                              core and named themes install when missing
-                              (a theme source comes from themes.<name> in
-                              ngwg.yaml)
-  ngwg lock                   record remote plugin/theme commits in ngwg.lock
-                              (direct local paths are omitted)
-  ngwg clean                  remove public/ and the .ngwg/ directory
-  ngwg help | version
+用法：ngwg [--root=目录] <命令> [参数]
+      ngwg --help | --version
 
-options:
-  --root=DIR                  project root (default: current directory)
-  --concurrency N             maximum number of concurrent parse/deploy tasks (default: 8)
-  --quiet                     only errors and warnings
-  --verbose                   trace every operation (reads, writes, parses…)
+站点
+  build [--include-drafts] [--concurrency N]
+      构建站点；默认排除草稿和未到发布时间的文章。
+  dev [--port N] [--speed KBPS] [--include-drafts] [--concurrency N]
+      启动本机开发服务和实时重载；--speed 模拟响应延迟，非正数关闭。
+  init
+      在项目根创建 ngwg.yaml 和示例文章；已有配置时拒绝覆盖。
+  add [-L 标题] [-T 标签...] [-C 分类...] [-D YYYY-MM-DD]
+      创建文章；无参数时打开交互表单，参数模式必须提供 -L。
 
-log levels: default prints the core version, loaded plugins, reload progress
-and errors/warnings; --quiet keeps only errors/warnings; --verbose adds a
-trace of all operations on top of the default output.
+组件
+  plugin install <名称> <来源>   安装插件副本，不修改 ngwg.yaml
+  plugin install-all             安装声明的插件、主题必需插件和默认插件
+  plugin list                    列出插件副本（别名：ls）
+  plugin path                    输出插件存储目录
+  plugin remove <名称>           删除插件副本，不删除配置声明（别名：rm）
+  plugin update [名称...]        更新指定插件；无名称时更新声明的插件
+  plugin update-all              更新声明的插件并补装缺失的默认插件
 
-sources for the core, the default plugins (files, feature) and themes can be
-overridden in ngwg.yaml:
+维护
+  update [core|theme [名称...]|plugin [名称...]]
+      无目标时更新已有受管副本；core 和指定主题可在缺失时安装。
+  lock                           将远程 Git 插件和主题的提交写入 ngwg.lock
+  clean                          删除配置指定的 public_dir 和项目 .ngwg/
 
-  Ngwg:
-    core-repo-url: https://github.com/Ngwgers/Ngwg-core
-  themes:
-    pacific: https://github.com/Ngwgers/Ngwg-default-theme
-    other:
-      url: https://github.com/me/my-theme
-      options:               # theme-config overrides applied when selected
-        per_page: 5
-  plugins:
-    files: https://github.com/Ngwgers/Ngwg-files
-    feature: https://github.com/Ngwgers/Ngwg-feature"
+项目选项
+  --root=目录                    项目根目录（默认：当前目录；仅支持等号形式）
+
+日志选项（build、dev、add、init、update、clean）
+  --quiet, -q                    仅显示错误和警告
+  --verbose, -V                  显示操作跟踪
+
+帮助选项
+  --help, -h                     显示此帮助
+  --version, -v                  显示 CLI、Core 和 Bun 版本
+
+build / dev 选项
+  --concurrency N                并发任务上限（默认：8；必须为正整数）
+  --include-drafts               包含草稿和未来发布时间的文章
+  --port N                       开发服务端口（默认：4000）
+  --speed KBPS                   开发服务响应速度模拟；非正数关闭
+
+别名：new = add；plugins = plugin；未指定命令时显示此帮助。"
