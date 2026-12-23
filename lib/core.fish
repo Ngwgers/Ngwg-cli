@@ -27,6 +27,7 @@ end
 function ngwg_resolve_core
     if set -q NGWG_CORE
         if test -f "$NGWG_CORE/src/index.ts"
+            ngwg_trace "using Core from NGWG_CORE=$NGWG_CORE"
             echo $NGWG_CORE
             return 0
         end
@@ -35,15 +36,18 @@ function ngwg_resolve_core
     end
     set -l sibling (realpath (ngwg_cli_root)/../Ngwg-core)
     if test -f "$sibling/src/index.ts"
+        ngwg_trace "using Core from development checkout $sibling"
         echo $sibling
         return 0
     end
     set -l store "$NGWG_ROOT/.ngwg/core"
     if test -f "$store/src/index.ts"
+        ngwg_trace "using project-managed Core $store"
         echo $store
         return 0
     end
     set -l url (ngwg_core_repo_url)
+    ngwg_trace "Core is missing; installing managed copy from $url into $store"
     if not ngwg_store_fetch "$url" "$store" src/index.ts
         ngwg_error "could not fetch $url into $store."
         echo "Set Ngwg.core-repo-url in ngwg.yaml (ngwg init scaffolds it) or NGWG_CORE in the environment to a local core directory." >&2

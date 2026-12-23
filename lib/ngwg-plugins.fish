@@ -17,6 +17,11 @@
 
 set -l script_dir (status dirname)
 
+function trace
+    test "$NGWG_LOG_LEVEL" = verbose; or return 0
+    echo "ngwg: · $argv"
+end
+
 function plugin_store
     if set -q NGWG_PLUGIN_DIR
         echo $NGWG_PLUGIN_DIR
@@ -230,13 +235,29 @@ switch $cmd
             set -l scope $parts[1]
             set -l name $parts[2]
             set -l url $parts[3]
+            trace "plugin declaration: $scope '$name' from $url"
             switch $scope
                 case user theme-required default
-                    fetch_plugin "$name" (plugin_source_url "$url" "$root") (plugin_path "$name" "$root")
+                    set -l lock_script (realpath (status dirname))/component-lock.ts
+                    set -l locked (bun "$lock_script" get "$root" plugins "$name")
+                    set -l lock_parts (string split \t -- $locked)
+                    set -l locked_url "$lock_parts[1]"
+                    set -l locked_commit "$lock_parts[2]"
+                    if test -n "$locked_commit"; and test "$locked_url" != "$url"
+                        fail "plugin '$name' source differs from ngwg.lock; update its declaration or run ngwg lock"
+                    end
+                    set -l target (plugin_path "$name" "$root")
+                    set -l replace
+                    if test -n "$locked_commit"; and test -d "$target"
+                        set replace replace
+                    end
+                    fetch_plugin "$name" (plugin_source_url "$url" "$root") "$target" "$replace" "$locked_commit"
                 case theme-optional
                     if not is_installed "$name" "$root"
-                        echo "安装这些插件可能获得更好体验: '$name' ($url)"
-                        echo "  → fish $script_dir/ngwg-plugins.fish install $name \"$url\""
+                        if test "$NGWG_LOG_LEVEL" != quiet
+                            echo "安装这些插件可能获得更好体验: '$name' ($url)"
+                            echo "  → fish $script_dir/ngwg-plugins.fish install $name \"$url\""
+                        end
                     end
             end
         end
@@ -270,6 +291,11 @@ switch $cmd
             set -l name $parts[2]
             set -l url (plugin_source_url "$parts[3]" "$root")
             set -l target (plugin_path "$name" "$root")
+            trace "plugin update candidate: $scope '$name' from $url (store: $target)"
+            if test "$scope" = theme-optional
+                trace "skip theme-optional plugin '$name': it is not enabled in ngwg.yaml"
+                continue
+            end
             if test -d "$target"
                 fetch_plugin "$name" "$url" "$target" replace
                 set updated (math $updated + 1)

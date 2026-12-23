@@ -139,7 +139,13 @@ function pluginSources(rootDir: string, config: Record<string, any>): Record<str
     }
     if (typeof url === "string" && url.trim()) {
       result[key] = url.trim();
-    } else if (!defaults[key]) {
+    } else {
+      const themeSource = themeManifest?.plugins?.optional?.[key] ?? defaults[key] ?? themeManifest?.plugins?.required?.[key];
+      if (typeof themeSource === "string" && themeSource.trim()) {
+        result[key] = themeSource.trim();
+        continue;
+      }
+      if (defaults[key]) continue;
       throw new Error(`plugin "${key}" has no source URL; declare plugins.${key}: <url-or-path> in ngwg.yaml, then rerun ngwg lock`);
     }
   }
@@ -233,7 +239,7 @@ export function refreshAllLockEntries(rootDir: string, kind: Kind): void {
 
 async function main(): Promise<void> {
   const [command, rootDir, kind, name, url] = process.argv.slice(2);
-  if (!command || !rootDir) throw new Error("usage: bun lib/component-lock.ts <lock|refresh> <project-root> [plugins|themes] [name]");
+  if (!command || !rootDir) throw new Error("usage: bun lib/component-lock.ts <lock|refresh|refresh-all|get> <project-root> [plugins|themes] [name]");
   if (command === "lock") {
     writeLock(rootDir, captureProjectLock(rootDir));
     console.log("ngwg: wrote ngwg.lock");
@@ -245,6 +251,11 @@ async function main(): Promise<void> {
   }
   if (command === "refresh-all" && (kind === "plugins" || kind === "themes")) {
     refreshAllLockEntries(rootDir, kind);
+    return;
+  }
+  if (command === "get" && (kind === "plugins" || kind === "themes") && name) {
+    const entry = readLock(rootDir)[kind][name];
+    if (entry) console.log(`${entry.url}\t${entry.commit}\t${entry.version}`);
     return;
   }
   throw new Error("invalid lock command");

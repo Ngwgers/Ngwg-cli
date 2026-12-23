@@ -90,8 +90,10 @@ if (import.meta.main) {
       ? coreUrl
       : command === "theme-url" && name
         ? declaredThemeUrl(config, name)
-        : undefined;
-    if (command !== "core-url" && command !== "theme-url") {
+        : command === "theme-name"
+          ? readCliConfig(rootDir).theme
+          : undefined;
+    if (command !== "core-url" && command !== "theme-url" && command !== "theme-name") {
       throw new Error(`unknown config query "${command}"`);
     }
     if (value) process.stdout.write(`${value}\n`);

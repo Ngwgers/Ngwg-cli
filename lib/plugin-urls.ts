@@ -25,6 +25,7 @@ if (!root) {
 // only emitted for keys nobody declared (a declared key wins, which is how a
 // third-party implementation replaces a built-in plugin)
 const declared = new Set<string>();
+const userWithoutUrl = new Set<string>();
 try {
   const cfg = readProjectConfig(root);
   if (cfg) {
@@ -34,6 +35,8 @@ try {
       if (typeof url === "string" && url.trim()) {
         console.log(`user\t${name}\t${url.trim()}`);
         declared.add(name);
+      } else {
+        userWithoutUrl.add(name);
       }
     }
 
@@ -73,12 +76,25 @@ try {
       const tc = parseProjectConfig(readFileSync(path.join(themeRoot, "theme.yaml"), "utf8"), "theme.yaml");
       for (const [name, url] of Object.entries(tc?.plugins?.required ?? {})) {
         if (typeof url === "string" && url.trim()) {
-          console.log(`theme-required\t${name}\t${url.trim()}`);
-          declared.add(name);
+          if (userWithoutUrl.has(name) && !defaultPluginDeclarations()[name]) {
+            console.log(`user\t${name}\t${url.trim()}`);
+            userWithoutUrl.delete(name);
+            declared.add(name);
+          } else if (!userWithoutUrl.has(name) && !declared.has(name)) {
+            console.log(`theme-required\t${name}\t${url.trim()}`);
+            declared.add(name);
+          }
         }
       }
       for (const [name, url] of Object.entries(tc?.plugins?.optional ?? {})) {
-        if (typeof url === "string" && url.trim()) console.log(`theme-optional\t${name}\t${url.trim()}`);
+        if (typeof url !== "string" || !url.trim()) continue;
+        if (userWithoutUrl.has(name)) {
+          console.log(`user\t${name}\t${url.trim()}`);
+          userWithoutUrl.delete(name);
+          declared.add(name);
+        } else if (!declared.has(name)) {
+          console.log(`theme-optional\t${name}\t${url.trim()}`);
+        }
       }
     }
   }

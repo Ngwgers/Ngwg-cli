@@ -27,7 +27,11 @@ function update_one  # <label> <dest> <validate> <url> → 0 ok / 1 failed
     set -l validate "$argv[3]"
     set -l url "$argv[4]"
     if not test -e "$dest/$validate"
-        ngwg_info "no CLI-managed $label at $dest — nothing to update"
+        if test "$label" = core
+            ngwg_info "no project-managed Core copy at $dest; the CLI may use NGWG_CORE or a development checkout. Run `ngwg update core` to install a managed copy."
+        else
+            ngwg_info "no CLI-managed $label at $dest — nothing to update"
+        end
         return 0
     end
     if test -z "$url"
